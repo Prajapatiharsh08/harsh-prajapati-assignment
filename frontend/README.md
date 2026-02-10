@@ -16,208 +16,199 @@ The React Compiler is not enabled on this template because of its impact on dev 
 If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
 
 
-1. Project Overview
+## 1. Project Overview
 
-This project is a Smart Knowledge Base application where users can add plain text documents and ask natural-language questions.
+This project is a **Smart Knowledge Base application** where users can add plain text documents and ask questions in normal language.
 
 The system is designed so that:
 
-AI answers are generated strictly from the uploaded documents
+* AI answers are generated **only from the uploaded documents**
+* No external or hallucinated information is used
+* Every answer includes **clear citations** showing:
 
-No external or hallucinated information is used
+  * Which document was used
+  * Which part of the document was referenced
 
-Each answer includes clear citations showing the source document and section
+The main purpose of this project is to demonstrate:
 
-The main goal of this project was to demonstrate:
+* Backend API design
+* Frontend integration
+* Simple and explainable retrieval logic
+* Controlled and grounded use of AI
 
-Backend API design
+---
 
-Frontend integration
+## 2. Development Approach
 
-Clear and explainable retrieval logic
+I followed a **backend-first approach**, then connected the frontend, and finally worked on the AI layer.
 
-Controlled and grounded AI usage
+This approach helped ensure that:
 
-2. Development Approach
+* Core data flow was stable
+* APIs could be tested independently
+* The system could be debugged step by step
 
-I followed a backend-first approach, then integrated the frontend, and finally worked on the AI layer.
+---
 
-This ensured that:
+## 3. Backend Development (First Phase)
 
-Core data flow was stable
+### 3.1 Document Management APIs
 
-APIs were testable independently
-
-The system could be debugged step by step
-
-3. Backend Development (First Phase)
-3.1 Document Management APIs
-
-I started by designing the backend using Node.js, Express, and MongoDB.
+I started by building the backend using **Node.js, Express, and MongoDB**.
 
 Implemented features:
 
-Add a document (title + plain text content)
-
-Fetch all documents
-
-Delete a document
+* Add a document (title + plain text content)
+* Fetch all documents
+* Delete a document
 
 Each document stores:
 
-id
+* `id`
+* `title`
+* `content`
+* `createdAt`
 
-title
+This phase ensured that **basic CRUD functionality was working properly** before adding any AI-related logic.
 
-content
+---
 
-createdAt
+### 3.2 Text Chunking Logic
 
-This phase ensured that basic CRUD functionality was stable before introducing any AI logic.
+Once document storage was working, I implemented **text chunking**.
 
-3.2 Text Chunking Logic
+* Each document’s content is split into chunks of around **700 characters**
+* Each chunk stores:
 
-Once document storage was working, I implemented text chunking.
+  * `chunkIndex`
+  * `text`
+  * `documentId`
 
-Each document’s content is split into chunks of ~700 characters
+Chunking is done during document creation so that:
 
-Each chunk stores:
+* Large documents become easier to manage
+* The AI does not need to process the entire document at once
 
-chunkIndex
+---
 
-text
+### 3.3 Retrieval Logic (Keyword-Based)
 
-documentId
+After chunking, I implemented a **simple keyword-based retrieval mechanism**.
 
-Chunking is performed at the backend level during document creation so that:
+Steps used:
 
-Large documents become manageable
-
-The AI does not need to process the entire document at once
-
-3.3 Retrieval Logic (Keyword-Based)
-
-After chunking, I implemented a simple and explainable retrieval mechanism:
-
-Extract keywords from the user’s question
-
-Score each chunk based on keyword overlap
-
-Sort chunks by relevance score
-
-Select the top 3–5 most relevant chunks
+* Extract keywords from the user’s question
+* Check how many keywords match in each chunk
+* Assign a score to each chunk
+* Select the **top 3–5 most relevant chunks**
 
 This approach was chosen because:
 
-Embeddings were not mandatory
+* Embeddings were not mandatory
+* The logic is easy to understand and explain
+* It works well for small to medium datasets
 
-The logic is transparent and easy to explain
+---
 
-It works well for small to medium datasets
+## 4. Frontend Development (Second Phase)
 
-4. Frontend Development (Second Phase)
-
-After the backend APIs were stable, I moved to the React frontend (Vite).
+After the backend APIs were stable, I built the frontend using **React with Vite**.
 
 Frontend features:
 
-Add document form
+* Add document form
+* View document list
+* Delete documents
+* Ask AI questions
+* Toggle between:
 
-View document list
+  * Single document mode
+  * All documents mode
+* Display:
 
-Delete document
+  * AI answers
+  * Citations
 
-Ask AI questions
+The frontend communicates with the backend using clean API calls and updates the UI based on responses.
 
-Toggle between:
+---
 
-Single document mode
+## 5. Prompt Design and Hallucination Control
 
-All documents mode
+To avoid incorrect or hallucinated answers, strict prompt rules were used.
 
-Display AI answers and citations
+Prompt rules:
 
-The frontend communicates with the backend through clean API calls and updates the UI based on responses.
+* The AI must answer **only from the provided context**
+* If the answer is not found, it must respond with:
 
-5. Prompt Design and Hallucination Control
+  > “I don’t know based on the provided documents.”
 
-To prevent hallucinated answers, strict prompt rules were enforced:
-
-The AI must answer only using the provided context
-
-If the answer is not present, it must respond with:
-
-“I don’t know based on the provided documents.”
-
-Only the retrieved relevant chunks are sent to the AI model, never the full document.
+Only the **retrieved relevant chunks** are sent to the AI model, not the full document.
 
 This ensures:
 
-Grounded answers
+* Grounded answers
+* Less noise
+* Better accuracy
 
-Reduced noise
+---
 
-Better accuracy
-
-6. Citations and Transparency
+## 6. Citations and Transparency
 
 For every AI-generated answer, the system also returns:
 
-documentId
-
-chunkIndex
-
-A short text snippet
+* `documentId`
+* `chunkIndex`
+* A short text snippet
 
 This makes the system:
 
-Transparent
+* Transparent
+* Trustworthy
+* Easy to verify
 
-Trustworthy
+---
 
-Easy to verify
+## 7. Key Design Decisions
 
-7. Key Design Decisions
+* Backend-first development for stability
+* Chunking to reduce token usage and improve performance
+* Simple keyword-based retrieval for clarity
+* Strict AI grounding to avoid hallucinations
+* Modular folder structure for better readability and scalability
 
-Backend-first development for stability
+---
 
-Chunking to reduce token usage and improve performance
+## 8. Challenges and Learnings (AI Integration)
 
-Simple keyword-based retrieval for clarity and explainability
-
-Strict AI grounding to avoid hallucinations
-
-Modular folder structure for scalability and readability
-
-8. Challenges and Learnings (AI Integration)
-
-The AI integration phase was the most challenging part of this project.
+The **AI integration phase was the most challenging part** of this project.
 
 I made multiple attempts to integrate the Gemini API and followed the official documentation carefully.
-Despite setting up the SDK and API key, the API did not behave as expected.
+Despite setting up the SDK and API key correctly, the API did not behave as expected.
 
 I spent a significant amount of time debugging:
 
-SDK configuration
+* SDK configuration
+* API setup
+* Request formats
 
-API setup
-
-Request formats
-
-However, the root cause of the issue could not be fully identified within the given timeframe.
+However, the exact root cause could not be fully identified within the given timeframe.
 
 Although the integration is implemented at the code level, the API issue could not be completely resolved during development.
 
 If given more time or guidance, I am confident I can:
 
-Identify where the error is originating from
+* Identify where the error is coming from
+* Correctly resolve the integration issue
 
-Correctly resolve the integration issue
+During debugging, I also **captured and shared screenshots of the exact error messages**, which helped clearly document and communicate the issue.
 
-9. Conclusion
+---
 
-This project demonstrates a clean and explainable Retrieval-Augmented Generation (RAG) workflow with a strong focus on correctness, transparency, and system design.
+## 9. Conclusion
 
-Even though the AI integration faced challenges, the overall architecture, retrieval logic, and prompt enforcement are correctly implemented and ready for further refinement.
+This project demonstrates a **clean and easy-to-understand Retrieval-Augmented Generation (RAG) workflow**.
 
-During debugging, I also captured and shared screenshots of the exact error messages returned by the Gemini API, which helped document the issue clearly and communicate the problem effectively.
+Even though the AI integration faced challenges, the overall architecture, retrieval logic, and prompt enforcement are correctly implemented and ready for further improvement.
+
